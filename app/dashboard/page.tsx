@@ -17,7 +17,7 @@ export default async function DashboardPage() {
     <header className="ink-nav flex-wrap">
       <a className="ink-wordmark" href="/">Moments <em>in Ink</em></a>
       {unlocked && <div className="flex flex-wrap gap-2">
-        <Button variant="ghost" asChild><a href="#add-filter-title">Add filter</a></Button>
+        <Button variant="ghost" asChild><a href="#add-filter-title">Filters</a></Button>
         <form action={lockDashboard}><Button type="submit" variant="outline">Lock dashboard</Button></form>
       </div>}
     </header>

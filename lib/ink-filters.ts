@@ -79,18 +79,41 @@ export async function readInkFilters(): Promise<{ filters: InkFilter[]; etag?: s
   return { filters: [] };
 }
 
-export async function addInkFilter(input: Pick<InkFilter, 'name' | 'value'>) {
-  const { filters, etag } = await readInkFilters();
-  if (filters.some((item) => item.name.toLowerCase() === input.name.toLowerCase())) {
+function requireUniqueName(filters: InkFilter[], name: string, id?: string) {
+  if (filters.some((item) => item.id !== id && item.name.toLowerCase() === name.toLowerCase())) {
     throw shareError('A custom filter with that name already exists.', 409);
   }
-  if (filters.length >= FILTER_LIMIT) throw shareError('The custom filter library is full.', 409);
-  const filter = { ...input, id: `custom-${crypto.randomUUID()}` };
-  await put(FILTER_PATH, JSON.stringify([...filters, filter]), {
+}
+
+async function writeInkFilters(filters: InkFilter[], etag?: string) {
+  await put(FILTER_PATH, JSON.stringify(filters), {
     access: 'private',
     contentType: 'application/json',
     allowOverwrite: Boolean(etag),
     ifMatch: etag,
   });
+}
+
+export async function addInkFilter(input: Pick<InkFilter, 'name' | 'value'>) {
+  const { filters, etag } = await readInkFilters();
+  requireUniqueName(filters, input.name);
+  if (filters.length >= FILTER_LIMIT) throw shareError('The custom filter library is full.', 409);
+  const filter = { ...input, id: `custom-${crypto.randomUUID()}` };
+  await writeInkFilters([...filters, filter], etag);
+  return filter;
+}
+
+export async function setInkFilterName(id: string | null, name: string | null) {
+  const { filters, etag } = await readInkFilters();
+  const index = filters.findIndex((item) => item.id === id);
+  const filter = filters[index];
+  if (!filter) throw shareError('Filter not found. Refresh the library and try again.', 404);
+  if (name === null) {
+    filters.splice(index, 1);
+  } else {
+    requireUniqueName(filters, name, filter.id);
+    filter.name = name;
+  }
+  await writeInkFilters(filters, etag);
   return filter;
 }
