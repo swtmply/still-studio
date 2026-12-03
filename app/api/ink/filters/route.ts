@@ -17,13 +17,10 @@ export async function POST(request: Request) {
     if (!await hasAdminSession()) throw shareError('Unlock the dashboard to add filters.', 401);
     const form = await readForm(request);
     const file = form.get('file');
-    if (!(file instanceof File) || !/\.json$/i.test(file.name) || !file.size || file.size > FILTER_FILE_MAX_BYTES) {
-      throw shareError('Upload a JSON file up to 4 KB.');
+    if (!(file instanceof File) || !/\.xmp$/i.test(file.name) || !file.size || file.size > FILTER_FILE_MAX_BYTES) {
+      throw shareError('Upload an XMP preset up to 256 KB.');
     }
-    let input: unknown;
-    try { input = JSON.parse(await file.text()); }
-    catch { throw shareError('The file is not valid JSON. Use the example shown on the dashboard.'); }
-    const filter = await addInkFilter(parseInkFilter(input));
+    const filter = await addInkFilter(parseInkFilter(await file.text(), file.name));
     return Response.json(filter, { status: 201, headers: NO_STORE });
   } catch (error) {
     return errorResponse(error instanceof BlobPreconditionFailedError

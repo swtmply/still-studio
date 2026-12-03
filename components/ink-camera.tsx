@@ -2,13 +2,15 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { Camera } from 'lucide-react';
+import type { InkCameraState } from '@/components/ink-camera-session';
 import { InkScreenTimer } from '@/components/ink-screen-timer';
 import { Button } from '@/components/ui/button';
 import { captureInkShot, SHOT_INTERVAL, type InkShot } from '@/lib/ink-capture';
 import { POSTCARD, type InkLayout } from '@/lib/ink-layouts';
 import { inkPhotoRects } from '@/lib/ink-render';
 
-export function InkCamera({ onBack, onFinish, onTimeout, layout, framed }: {
+export function InkCamera({ camera, onBack, onFinish, onTimeout, layout, framed }: {
+  camera: InkCameraState;
   onBack: () => void;
   onFinish: (shots: InkShot[]) => void;
   onTimeout: () => void;
@@ -25,40 +27,25 @@ export function InkCamera({ onBack, onFinish, onTimeout, layout, framed }: {
   const [seconds, setSeconds] = useState(SHOT_INTERVAL / 1000);
   const [error, setError] = useState('');
 
+  const stream = camera.status === 'ready' ? camera.stream : null;
   useEffect(() => {
+    const element = video.current;
+    if (!element || !stream) return;
     let active = true;
-    let camera: MediaStream | undefined;
-    const stopCamera = () => camera?.getTracks().forEach((track) => track.stop());
-
-    async function openCamera() {
-      try {
-        if (!navigator.mediaDevices?.getUserMedia) throw new Error('Open the booth on HTTPS or localhost to use your camera.');
-        camera = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: 'user', width: { ideal: 1920 }, height: { ideal: 1080 } } });
-        const element = video.current;
-        if (!active || !element) {
-          stopCamera();
-          return;
-        }
-        element.srcObject = camera;
-        await element.play();
-        if (active) setMode('ready');
-      } catch (error) {
-        stopCamera();
-        if (!active) return;
-        setMode('off');
-        setError(error instanceof DOMException && error.name === 'NotAllowedError'
-          ? 'Allow camera access in your browser, then go back and reopen the camera screen.'
-          : error instanceof Error ? error.message : 'Camera access is unavailable.');
-      }
-    }
-
-    void openCamera();
+    element.srcObject = stream;
+    void element.play().then(() => {
+      if (active) setMode('ready');
+    }).catch(() => {
+      if (!active) return;
+      setMode('off');
+      setError('Could not start the camera preview. Go back and try again.');
+    });
     return () => {
       active = false;
       capture.current?.abort();
-      stopCamera();
+      element.srcObject = null;
     };
-  }, []);
+  }, [stream]);
 
   const shooting = mode === 'shooting';
   const cell = inkPhotoRects(layout, framed)[0];
@@ -103,15 +90,7 @@ export function InkCamera({ onBack, onFinish, onTimeout, layout, framed }: {
     } catch (error) {
       if (video.current) {
         setError(controller.signal.aborted ? 'Keep the booth visible and start the eight shots again.' : error instanceof Error ? error.message : 'Could not capture the photos.');
-        if (controller.signal.aborted) {
-          setMode('ready');
-        } else {
-          if (element.srcObject instanceof MediaStream) {
-            element.srcObject.getTracks().forEach((track) => track.stop());
-          }
-          element.srcObject = null;
-          setMode('off');
-        }
+        setMode(controller.signal.aborted ? 'ready' : 'off');
       }
     } finally {
       clearInterval(clock);
@@ -155,10 +134,10 @@ export function InkCamera({ onBack, onFinish, onTimeout, layout, framed }: {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Button type="button" variant="outline" onClick={onBack}>Back</Button>
         {shooting && <p role="status" className="m-0">Shot {count} of 8</p>}
-        {mode === 'opening' && <p role="status" className="m-0 text-muted-foreground">Opening camera…</p>}
+        {mode === 'opening' && camera.status !== 'error' && <p role="status" className="m-0 text-muted-foreground">Opening camera…</p>}
         {mode === 'ready' && <Button type="button" size="lg" onClick={shoot}>Start eight shots</Button>}
       </div>
-      {error && <p role="alert" className="m-0 text-destructive">{error}</p>}
+      {(camera.status === 'error' || error) && <p role="alert" className="m-0 text-destructive">{camera.status === 'error' ? camera.message : error}</p>}
     </div>
   );
 }

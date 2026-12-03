@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, Camera, Check, Printer } from 'lucide-react';
 import { InkCamera } from '@/components/ink-camera';
+import { InkCameraSession } from '@/components/ink-camera-session';
 import { InkDesign } from '@/components/ink-design';
 import { InkScreenTimer } from '@/components/ink-screen-timer';
 import { Button } from '@/components/ui/button';
@@ -215,8 +216,8 @@ export function InkBooth() {
           <img className="ink-hero-art" src="/ink-welcome.jpg" alt="Black photo booth with a winking face against a wooden backdrop" />
         </section> : <section className="mx-auto flex w-full max-w-3xl flex-col gap-7">
           {step !== 'camera' && <h1 ref={heading} tabIndex={-1} className="ink-title">{stepTitles[step]}</h1>}
-          {step === 'design' && <>
-            <InkDesign layout={layout} frame={frame} frames={frames} filter={filter} frameError={frameError} retryFrames={loadFrames}
+          {(step === 'design' || step === 'camera') && <InkCameraSession>{(camera) => step === 'design' ? <>
+            <InkDesign camera={camera} layout={layout} frame={frame} frames={frames} filter={filter} frameError={frameError} retryFrames={loadFrames}
               filters={availableFilters} filterError={filterError} retryFilters={loadFilters}
               onLayout={(next) => {
                 setLayout(next);
@@ -225,10 +226,11 @@ export function InkBooth() {
               onFrame={setFrameId} onFilter={setFilter} />
             <div className="flex flex-wrap justify-between gap-3">
               <Button variant="outline" onClick={reset}>Back</Button>
-              <Button size="lg" onClick={() => go('camera')}>Continue to camera <ArrowRight data-icon="inline-end" /></Button>
+              <Button size="lg" onClick={() => go('camera')}>Continue to shooting <ArrowRight data-icon="inline-end" /></Button>
             </div>
-          </>}
-          {step === 'camera' && <InkCamera layout={layout} framed={frame?.kind === 'preset'} onTimeout={reset} onBack={() => go('design')} onFinish={(result) => { setShots(result); setSelected([]); go('select'); }} />}
+          </> : <InkCamera camera={camera} layout={layout} framed={frame?.kind === 'preset'} onTimeout={reset}
+            onBack={() => go('design')} onFinish={(result) => { setShots(result); setSelected([]); go('select'); }} />}
+          </InkCameraSession>}
           {step === 'select' && <>
             <p className="m-0 text-muted-foreground" role="status">{selected.length} of {layout.count} selected. Tap in print order. The timer fills any open spots in capture order.</p>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">

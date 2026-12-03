@@ -1,5 +1,6 @@
 'use client';
 
+import type { InkCameraState } from '@/components/ink-camera-session';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
@@ -26,7 +27,8 @@ export function InkLayoutChoices({ layout, onLayout, disabled }: {
   </ToggleGroup>;
 }
 
-export function InkDesign({ layout, onLayout, frame, frames, onFrame, filter, filters, onFilter, frameError, retryFrames, filterError, retryFilters }: {
+export function InkDesign({ camera, layout, onLayout, frame, frames, onFrame, filter, filters, onFilter, frameError, retryFrames, filterError, retryFilters }: {
+  camera: InkCameraState;
   layout: InkLayout;
   onLayout: (layout: InkLayout) => void;
   frame?: InkFrame;
@@ -41,6 +43,7 @@ export function InkDesign({ layout, onLayout, frame, frames, onFrame, filter, fi
   retryFilters: () => void;
 }) {
   const finish = filters.find((item) => item.id === filter);
+  const stream = camera.status === 'ready' ? camera.stream : undefined;
   return <div className="ink-design ink-design-picker">
     <Tabs defaultValue="layout" className="min-w-0">
       <TabsList aria-label="Postcard settings" className="mb-2 grid w-full grid-cols-3">
@@ -81,10 +84,12 @@ export function InkDesign({ layout, onLayout, frame, frames, onFrame, filter, fi
       </TabsContent>
     </Tabs>
     <figure className="m-0 mx-auto w-full max-w-52 text-center sm:max-w-60">
-      <PostcardGuide layout={layout} frame={frame} filter={finish?.value} sample className="shadow-md" />
+      <PostcardGuide layout={layout} frame={frame} filter={finish?.value} stream={stream} className="shadow-md" />
       <figcaption className="mt-3 text-sm text-muted-foreground">
         <span className="capitalize">{layout.label} · {frame?.name ?? 'Full bleed'} · {finish?.name}</span>
-        <span className="mt-1 block">100 × 148 mm · Sample preview</span>
+        <span className="mt-1 block">100 × 148 mm{stream && ' · Live preview'}</span>
+        {camera.status === 'opening' && <span role="status" className="mt-1 block">Opening camera…</span>}
+        {camera.status === 'error' && <span role="alert" className="mt-1 block text-destructive">{camera.message}</span>}
       </figcaption>
     </figure>
   </div>;

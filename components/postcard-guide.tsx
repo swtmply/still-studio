@@ -16,12 +16,24 @@ function PresetArt({ design, layout }: { design: string; layout: InkLayout }) {
   return <canvas ref={canvas} width={250} height={370} className="absolute inset-0 size-full" />;
 }
 
-export function PostcardGuide({ layout, frame, overlay, filter = 'none', sample = false, className }: {
+function LivePhoto({ stream, filter }: { stream: MediaStream; filter: string }) {
+  const video = useRef<HTMLVideoElement>(null);
+  useEffect(() => {
+    const element = video.current;
+    if (!element) return;
+    element.srcObject = stream;
+    return () => { element.srcObject = null; };
+  }, [stream]);
+  return <video ref={video} autoPlay muted playsInline className="absolute inset-0 size-full -scale-x-100 object-cover" style={{ filter }} />;
+}
+
+export function PostcardGuide({ layout, frame, overlay, filter = 'none', sample = false, stream, className }: {
   layout: InkLayout;
   frame?: InkFrame;
   overlay?: string;
   filter?: string;
   sample?: boolean;
+  stream?: MediaStream;
   className?: string;
 }) {
   const image = overlay || (frame?.kind === 'upload' ? frame.url : undefined);
@@ -34,7 +46,8 @@ export function PostcardGuide({ layout, frame, overlay, filter = 'none', sample 
         width: `${100 * rect.width / POSTCARD.width}%`,
         height: `${100 * rect.height / POSTCARD.height}%`,
       }}>
-      {sample ? <img src={INK_SAMPLE_PHOTO} alt="" loading="lazy" className="ink-sample size-full object-cover" style={{ filter }} /> :
+      {stream ? <LivePhoto stream={stream} filter={filter} /> :
+        sample ? <img src={INK_SAMPLE_PHOTO} alt="" loading="lazy" className="ink-sample size-full object-cover" style={{ filter }} /> :
         <span className="grid size-full place-items-center border border-background text-muted-foreground"><Camera className="opacity-60" /></span>}
     </span>)}
     {image ? <img src={image} alt="" loading="lazy" className="absolute inset-0 size-full" /> :
