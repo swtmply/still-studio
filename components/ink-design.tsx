@@ -4,8 +4,8 @@ import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { INK_SAMPLE_PHOTO, PostcardGuide } from '@/components/postcard-guide';
+import type { InkFilter } from '@/lib/ink-filters';
 import { inkLayout, inkLayouts, type InkFrame, type InkLayout } from '@/lib/ink-layouts';
-import { filterOptions } from '@/lib/strip';
 
 const tileClass = 'h-auto min-w-0 flex-col gap-2 rounded-lg border border-border bg-background p-2 text-xs whitespace-normal data-[state=on]:border-primary data-[state=on]:bg-accent data-[state=on]:ring-1 data-[state=on]:ring-primary';
 const groupClass = 'grid w-full grid-cols-3 items-stretch gap-2 sm:gap-3';
@@ -26,18 +26,21 @@ export function InkLayoutChoices({ layout, onLayout, disabled }: {
   </ToggleGroup>;
 }
 
-export function InkDesign({ layout, onLayout, frame, frames, onFrame, filter, onFilter, frameError, retryFrames }: {
+export function InkDesign({ layout, onLayout, frame, frames, onFrame, filter, filters, onFilter, frameError, retryFrames, filterError, retryFilters }: {
   layout: InkLayout;
   onLayout: (layout: InkLayout) => void;
   frame?: InkFrame;
   frames: InkFrame[];
   onFrame: (id: string) => void;
   filter: string;
+  filters: InkFilter[];
   onFilter: (id: string) => void;
   frameError: string;
   retryFrames: () => void;
+  filterError: string;
+  retryFilters: () => void;
 }) {
-  const finish = filterOptions.find((item) => item.id === filter);
+  const finish = filters.find((item) => item.id === filter);
   return <div className="ink-design ink-design-picker">
     <Tabs defaultValue="layout" className="min-w-0">
       <TabsList aria-label="Postcard settings" className="mb-2 grid w-full grid-cols-3">
@@ -66,15 +69,19 @@ export function InkDesign({ layout, onLayout, frame, frames, onFrame, filter, on
       </TabsContent>
       <TabsContent value="filter">
         <ToggleGroup type="single" value={filter} spacing={2} aria-label="Filter" className={groupClass} onValueChange={(id) => { if (id) onFilter(id); }}>
-          {filterOptions.map((item) => <ToggleGroupItem key={item.id} value={item.id} className={tileClass}>
+          {filters.map((item) => <ToggleGroupItem key={item.id} value={item.id} className={tileClass}>
             <img src={INK_SAMPLE_PHOTO} alt="" className="ink-sample aspect-square w-full rounded-sm object-cover" style={{ filter: item.value }} />
             {item.name}
           </ToggleGroupItem>)}
         </ToggleGroup>
+        {filterError && <div className="mt-3 flex flex-wrap items-center gap-2">
+          <p role="status" className="m-0 text-sm text-muted-foreground">{filterError}</p>
+          <Button variant="outline" size="sm" onClick={retryFilters}>Try again</Button>
+        </div>}
       </TabsContent>
     </Tabs>
     <figure className="m-0 mx-auto w-full max-w-52 text-center sm:max-w-60">
-      <PostcardGuide layout={layout} frame={frame} filter={filter} sample className="shadow-md" />
+      <PostcardGuide layout={layout} frame={frame} filter={finish?.value} sample className="shadow-md" />
       <figcaption className="mt-3 text-sm text-muted-foreground">
         <span className="capitalize">{layout.label} · {frame?.name ?? 'Full bleed'} · {finish?.name}</span>
         <span className="mt-1 block">100 × 148 mm · Sample preview</span>

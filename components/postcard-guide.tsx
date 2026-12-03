@@ -4,7 +4,6 @@ import { useEffect, useRef } from 'react';
 import { Camera } from 'lucide-react';
 import { POSTCARD, type InkFrame, type InkLayout } from '@/lib/ink-layouts';
 import { drawInkPreset, inkPhotoRects } from '@/lib/ink-render';
-import { filters } from '@/lib/strip';
 import { cn } from '@/lib/utils';
 
 export const INK_SAMPLE_PHOTO = '/ink-booth.webp';
@@ -17,7 +16,7 @@ function PresetArt({ design, layout }: { design: string; layout: InkLayout }) {
   return <canvas ref={canvas} width={250} height={370} className="absolute inset-0 size-full" />;
 }
 
-export function PostcardGuide({ layout, frame, overlay, filter = 'color', sample = false, className }: {
+export function PostcardGuide({ layout, frame, overlay, filter = 'none', sample = false, className }: {
   layout: InkLayout;
   frame?: InkFrame;
   overlay?: string;
@@ -35,7 +34,7 @@ export function PostcardGuide({ layout, frame, overlay, filter = 'color', sample
         width: `${100 * rect.width / POSTCARD.width}%`,
         height: `${100 * rect.height / POSTCARD.height}%`,
       }}>
-      {sample ? <img src={INK_SAMPLE_PHOTO} alt="" loading="lazy" className="ink-sample size-full object-cover" style={{ filter: filters[filter] }} /> :
+      {sample ? <img src={INK_SAMPLE_PHOTO} alt="" loading="lazy" className="ink-sample size-full object-cover" style={{ filter }} /> :
         <span className="grid size-full place-items-center border border-background text-muted-foreground"><Camera className="opacity-60" /></span>}
     </span>)}
     {image ? <img src={image} alt="" loading="lazy" className="absolute inset-0 size-full" /> :

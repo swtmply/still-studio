@@ -1,4 +1,4 @@
-import { dateLabel, drawFrame, filters, frames, photoRects } from './strip';
+import { dateLabel, drawFrame, frames, photoRects } from './strip';
 import { GIF_MAX_BYTES, POSTCARD, type InkFrame, type InkLayout } from './ink-layouts';
 import { GIF_FRAMES, GIF_FRAME_MS, type InkShot } from './ink-capture';
 
@@ -109,7 +109,7 @@ export async function renderInkPrint(shots: InkShot[], layout: InkLayout, filter
   const { canvas, context } = canvasAt(POSTCARD.print.width, POSTCARD.print.height);
   const framed = frame?.kind === 'preset';
   const rects = inkPhotoRects(layout, framed);
-  context.filter = filters[filter] ?? 'none';
+  context.filter = filter;
   images.forEach((image, i) => paintCell(context, image, rects[i], framed));
   context.filter = 'none';
   if (frame) context.drawImage(frame.image, 0, 0, canvas.width, canvas.height);
@@ -126,7 +126,7 @@ export async function renderInkGif(shots: InkShot[], layout: InkLayout, filter: 
     const { context } = canvasAt(width, height);
     const encoder = GIFEncoder();
     for (let i = 0; i < GIF_FRAMES; i++) {
-      context.filter = filters[filter] ?? 'none';
+      context.filter = filter;
       shots.forEach((shot, index) => {
         const sample = shot.frames[i];
         if (scratch.canvas.height !== sample.height) scratch.canvas.height = sample.height;

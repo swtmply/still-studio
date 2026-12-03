@@ -8,8 +8,10 @@ import { InkScreenTimer } from '@/components/ink-screen-timer';
 import { Button } from '@/components/ui/button';
 import { inkLayouts, POSTCARD, type InkFrame, type InkLayout } from '@/lib/ink-layouts';
 import type { InkShot } from '@/lib/ink-capture';
+import type { InkFilter } from '@/lib/ink-filters';
 import { renderInkGif, renderInkPrint, type InkOverlay } from '@/lib/ink-render';
 import { printMoment } from '@/lib/print';
+import { filterOptions } from '@/lib/strip';
 import { cn } from '@/lib/utils';
 
 type Step = 'welcome' | 'design' | 'camera' | 'select' | 'preview' | 'share';
@@ -28,6 +30,7 @@ export function InkBooth() {
   const [frames, setFrames] = useState<InkFrame[]>([]);
   const [frameId, setFrameId] = useState('');
   const [filter, setFilter] = useState('color');
+  const [customFilters, setCustomFilters] = useState<InkFilter[]>([]);
   const [shots, setShots] = useState<InkShot[]>([]);
   const [selected, setSelected] = useState<number[]>([]);
   const [print, setPrint] = useState('');
@@ -36,12 +39,15 @@ export function InkBooth() {
   const [printing, setPrinting] = useState(false);
   const [error, setError] = useState('');
   const [frameError, setFrameError] = useState('');
+  const [filterError, setFilterError] = useState('');
   const heading = useRef<HTMLHeadingElement>(null);
   const printFrame = useRef<HTMLIFrameElement | null>(null);
   const printOverlay = useRef<InkOverlay>(null);
   const screenVersion = useRef(0);
   const shareRequest = useRef<AbortController | null>(null);
   const frame = frames.find((item) => item.id === frameId && (item.kind === 'preset' || item.layout === layout.id));
+  const availableFilters = [...filterOptions, ...customFilters];
+  const filterValue = availableFilters.find((item) => item.id === filter)?.value ?? 'none';
 
   useEffect(() => {
     heading.current?.focus();
@@ -72,9 +78,21 @@ export function InkBooth() {
     }
   }
 
+  async function loadFilters() {
+    setFilterError('');
+    try {
+      const response = await fetch('/api/ink/filters', { cache: 'no-store' });
+      if (!response.ok) throw new Error();
+      setCustomFilters(await response.json());
+    } catch {
+      setFilterError('Custom filters could not load.');
+    }
+  }
+
   function start() {
     go('design');
     void loadFrames();
+    void loadFilters();
   }
 
   function reset() {
@@ -104,7 +122,7 @@ export function InkBooth() {
     printOverlay.current = null;
     const version = go('preview');
     try {
-      const { image, overlay } = await renderInkPrint(selection.map((index) => shots[index]), layout, filter, frame);
+      const { image, overlay } = await renderInkPrint(selection.map((index) => shots[index]), layout, filterValue, frame);
       if (screenVersion.current !== version) return;
       printOverlay.current = overlay;
       setPrint(image);
@@ -141,7 +159,7 @@ export function InkBooth() {
     setBusy(true);
     setError('');
     try {
-      const gif = await renderInkGif(selected.map((index) => shots[index]), layout, filter, printOverlay.current);
+      const gif = await renderInkGif(selected.map((index) => shots[index]), layout, filterValue, printOverlay.current);
       controller.signal.throwIfAborted();
       const form = new FormData();
       form.append('gif', gif, 'postcard.gif');
@@ -199,6 +217,7 @@ export function InkBooth() {
           {step !== 'camera' && <h1 ref={heading} tabIndex={-1} className="ink-title">{stepTitles[step]}</h1>}
           {step === 'design' && <>
             <InkDesign layout={layout} frame={frame} frames={frames} filter={filter} frameError={frameError} retryFrames={loadFrames}
+              filters={availableFilters} filterError={filterError} retryFilters={loadFilters}
               onLayout={(next) => {
                 setLayout(next);
                 if (frame?.kind === 'upload' && frame.layout !== next.id) setFrameId('');
@@ -221,8 +240,7 @@ export function InkBooth() {
                 </Button>;
               })}
             </div>
-            <div className="flex flex-wrap justify-between gap-3">
-              <Button variant="outline" disabled={busy} onClick={() => go('camera')}>Retake photos</Button>
+            <div className="flex justify-end">
               <Button size="lg" disabled={selected.length !== layout.count} onClick={() => preview()}>Preview postcard <ArrowRight data-icon="inline-end" /></Button>
             </div>
           </>}

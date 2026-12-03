@@ -17,18 +17,47 @@ export function InkCamera({ onBack, onFinish, onTimeout, layout, framed }: {
 }) {
   const video = useRef<HTMLVideoElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
-  const stream = useRef<MediaStream | null>(null);
   const capture = useRef<AbortController | null>(null);
   const completed = useRef<InkShot[]>([]);
-  const [mode, setMode] = useState<'off' | 'opening' | 'ready' | 'shooting'>('off');
+  const [mode, setMode] = useState<'off' | 'opening' | 'ready' | 'shooting'>('opening');
   const [count, setCount] = useState(0);
   const [latestPhoto, setLatestPhoto] = useState('');
   const [seconds, setSeconds] = useState(SHOT_INTERVAL / 1000);
   const [error, setError] = useState('');
 
-  useEffect(() => () => {
-    capture.current?.abort();
-    stream.current?.getTracks().forEach((track) => track.stop());
+  useEffect(() => {
+    let active = true;
+    let camera: MediaStream | undefined;
+    const stopCamera = () => camera?.getTracks().forEach((track) => track.stop());
+
+    async function openCamera() {
+      try {
+        if (!navigator.mediaDevices?.getUserMedia) throw new Error('Open the booth on HTTPS or localhost to use your camera.');
+        camera = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: 'user', width: { ideal: 1920 }, height: { ideal: 1080 } } });
+        const element = video.current;
+        if (!active || !element) {
+          stopCamera();
+          return;
+        }
+        element.srcObject = camera;
+        await element.play();
+        if (active) setMode('ready');
+      } catch (error) {
+        stopCamera();
+        if (!active) return;
+        setMode('off');
+        setError(error instanceof DOMException && error.name === 'NotAllowedError'
+          ? 'Allow camera access in your browser, then go back and reopen the camera screen.'
+          : error instanceof Error ? error.message : 'Camera access is unavailable.');
+      }
+    }
+
+    void openCamera();
+    return () => {
+      active = false;
+      capture.current?.abort();
+      stopCamera();
+    };
   }, []);
 
   const shooting = mode === 'shooting';
@@ -36,29 +65,6 @@ export function InkCamera({ onBack, onFinish, onTimeout, layout, framed }: {
   const aspectRatio = (cell.width / POSTCARD.width * POSTCARD.print.width)
     / (cell.height / POSTCARD.height * POSTCARD.print.height);
   useEffect(() => { heading.current?.focus(); }, [shooting]);
-
-  async function openCamera() {
-    setMode('opening');
-    setError('');
-    let camera: MediaStream | undefined;
-    try {
-      if (!navigator.mediaDevices?.getUserMedia) throw new Error('Open the booth on HTTPS or localhost to use your camera.');
-      camera = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: 'user', width: { ideal: 1920 }, height: { ideal: 1080 } } });
-      const element = video.current;
-      if (!element) {
-        camera.getTracks().forEach((track) => track.stop());
-        return;
-      }
-      stream.current = camera;
-      element.srcObject = camera;
-      await element.play();
-      setMode('ready');
-    } catch (error) {
-      camera?.getTracks().forEach((track) => track.stop());
-      setMode('off');
-      setError(error instanceof Error ? error.message : 'Camera access is unavailable.');
-    }
-  }
 
   async function shoot() {
     const element = video.current;
@@ -100,7 +106,9 @@ export function InkCamera({ onBack, onFinish, onTimeout, layout, framed }: {
         if (controller.signal.aborted) {
           setMode('ready');
         } else {
-          stream.current?.getTracks().forEach((track) => track.stop());
+          if (element.srcObject instanceof MediaStream) {
+            element.srcObject.getTracks().forEach((track) => track.stop());
+          }
           element.srcObject = null;
           setMode('off');
         }
@@ -143,13 +151,12 @@ export function InkCamera({ onBack, onFinish, onTimeout, layout, framed }: {
           </div>
         </figure>
       </div>
-      {!shooting && <p className="m-0 text-sm text-muted-foreground">Eight shots, {SHOT_INTERVAL / 1000} seconds apart. Once the camera is enabled, shooting starts when you press Start or when the timer ends.</p>}
+      {mode === 'ready' && <p className="m-0 text-sm text-muted-foreground">Eight shots, {SHOT_INTERVAL / 1000} seconds apart. Press Start or wait for the timer to end.</p>}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Button type="button" variant="outline" onClick={onBack}>Back</Button>
-        {mode === 'shooting' ? <p role="status" className="m-0">Shot {count} of 8</p> :
-          <Button type="button" size="lg" disabled={mode === 'opening'} onClick={mode === 'ready' ? shoot : openCamera}>
-            {mode === 'ready' ? 'Start eight shots' : mode === 'opening' ? 'Opening camera…' : 'Enable camera'}
-          </Button>}
+        {shooting && <p role="status" className="m-0">Shot {count} of 8</p>}
+        {mode === 'opening' && <p role="status" className="m-0 text-muted-foreground">Opening camera…</p>}
+        {mode === 'ready' && <Button type="button" size="lg" onClick={shoot}>Start eight shots</Button>}
       </div>
       {error && <p role="alert" className="m-0 text-destructive">{error}</p>}
     </div>
