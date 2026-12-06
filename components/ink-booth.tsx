@@ -200,7 +200,7 @@ export function InkBooth() {
   }
 
   return (
-    <div className="ink-shell min-h-dvh bg-background text-foreground">
+    <div className="ink-shell ink-booth flex min-h-dvh flex-col bg-background text-foreground">
       <header className="ink-nav flex-wrap">
         {step === 'welcome' && <a className="ink-wordmark" href="/">Moments <em>in Ink</em></a>}
         {step !== 'welcome' && <span className="ink-wordmark">Moments <em>in Ink</em></span>}
@@ -214,7 +214,7 @@ export function InkBooth() {
             <Button size="lg" className="min-h-12 w-fit" onClick={start}><Camera data-icon="inline-start" />Capture the Moment<ArrowRight data-icon="inline-end" /></Button>
           </div>
           <img className="ink-hero-art" src="/ink-welcome.jpg" alt="Black photo booth with a winking face against a wooden backdrop" />
-        </section> : <section className="mx-auto flex w-full max-w-3xl flex-col gap-7">
+        </section> : <section className="flex min-w-0 flex-col gap-5 sm:gap-7">
           {step !== 'camera' && <h1 ref={heading} tabIndex={-1} className="ink-title">{stepTitles[step]}</h1>}
           {(step === 'design' || step === 'camera') && <InkCameraSession>{(camera) => step === 'design' ? <>
             <InkDesign camera={camera} layout={layout} frame={frame} frames={frames} filter={filter} frameError={frameError} retryFrames={loadFrames}
@@ -237,7 +237,7 @@ export function InkBooth() {
               {shots.map(({ photo }, index) => {
                 const order = selected.indexOf(index) + 1;
                 return <Button type="button" key={index} variant="outline" className={cn('relative h-auto min-w-0 overflow-hidden p-0', order > 0 && 'ring-3 ring-primary')} aria-label={`Photo ${index + 1}`} aria-pressed={order > 0} onClick={() => pick(index)}>
-                  <img className="aspect-[3/2] w-full object-cover" src={photo} alt="" />
+                  <img className="aspect-[3/2] w-full object-cover sm:max-h-[30dvh]" src={photo} alt="" />
                   {order > 0 && <span className="absolute right-2 top-2 grid size-7 place-items-center rounded-full bg-primary text-primary-foreground">{order}</span>}
                 </Button>;
               })}

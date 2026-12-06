@@ -375,16 +375,24 @@ a.outline-button, a.primary-button { text-decoration: none; }
 }
 .ink-wordmark em { color: #941c35; }
 .ink-main { max-width: 78rem; min-height: auto; padding: clamp(2.25rem, 7vw, 5rem) clamp(1.25rem, 5vw, 4.5rem); }
+.ink-booth > .ink-nav, .ink-booth > .ink-main {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding-inline: clamp(1rem, 3vw, 3.5rem);
+}
+.ink-booth > .ink-main { display: grid; flex: 1; padding-block: clamp(1rem, 3dvh, 2.5rem); }
 .ink-hero { display: grid; gap: clamp(2.5rem, 6vw, 5rem); align-items: center; }
 .ink-hero-copy { display: flex; flex-direction: column; gap: 1.85rem; }
 .ink-hero h1 { margin: 0; font: 400 clamp(4.1rem, 10vw, 9.5rem)/.86 var(--serif); letter-spacing: -.092em; }
 .ink-hero h1 em { color: #941c35; font-weight: 400; }
-.ink-hero-art { display: block; width: 100%; aspect-ratio: 4/3; object-fit: cover; border-radius: .3rem; background: #781f2b; }
+.ink-hero-art { display: block; width: 100%; max-height: 75dvh; aspect-ratio: 4/3; object-fit: cover; border-radius: .3rem; background: #781f2b; }
 .ink-title { margin: 0; font: 400 clamp(2.35rem, 6vw, 4.4rem)/1 var(--serif); letter-spacing: -.06em; }
 .ink-design, .ink-review { display: grid; gap: 1.5rem; align-items: start; }
 .ink-sample { object-position: 68% 57%; }
 .ink-postcard { display: block; margin-inline: auto; width: min(100%, 21rem); height: auto; box-shadow: 0 .7rem 1.75rem #49212328; }
 .ink-review .ink-postcard { max-width: 100%; }
+.ink-booth .ink-postcard { width: min(100%, clamp(18rem, 44dvh, 30rem)); }
 .ink-camera > svg { width: 3rem; height: 3rem; }
 .ink-countdown { position: absolute; place-self: center; font: 700 clamp(3.5rem, 12vw, 8rem)/1 var(--serif); text-shadow: 0 .12em .35em #2d1918; }
 .ink-shutter-flash { position: absolute; inset: 0; pointer-events: none; background: white; animation: ink-shutter 150ms ease-out both; }

@@ -99,7 +99,7 @@ export function InkCamera({ camera, onBack, onFinish, onTimeout, layout, framed 
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-5">
+    <div className="flex min-w-0 flex-1 flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 ref={heading} tabIndex={-1} className="ink-title">{shooting ? 'Pose for the camera' : 'Get the camera ready'}</h1>
         <InkScreenTimer key={shooting ? 'capture' : 'camera-setup'} onExpire={() => {
@@ -112,32 +112,38 @@ export function InkCamera({ camera, onBack, onFinish, onTimeout, layout, framed 
           else onTimeout();
         }} />
       </div>
-      <div className="grid grid-cols-[minmax(0,1fr)_minmax(5rem,25%)] items-end justify-items-center gap-3 sm:gap-5">
-        <div className="ink-camera relative grid overflow-hidden rounded-xl bg-foreground text-primary-foreground"
-          style={{ aspectRatio, width: `min(100%, ${aspectRatio * 57}svh)` }}>
-          <video ref={video} autoPlay muted playsInline className="absolute inset-0 size-full -scale-x-100 object-cover" />
-          {(mode === 'off' || mode === 'opening') && <Camera aria-hidden="true" className="absolute place-self-center opacity-60" />}
-          {shooting && <>
-            {count > 0 && <span key={count} aria-hidden="true" className="ink-shutter-flash" />}
-            <span aria-hidden="true" className="ink-countdown">{count === 8 && seconds !== 0 ? '✓' : seconds}</span>
-          </>}
-        </div>
-        <figure className="m-0 w-full max-w-40">
-          <figcaption className="mb-2 text-sm text-muted-foreground">Latest photo</figcaption>
-          <div className="relative grid w-full place-items-center overflow-hidden rounded-lg border border-border bg-muted" style={{ aspectRatio }}>
-            {latestPhoto ? <img className="absolute inset-0 size-full object-cover" src={latestPhoto} alt={`Photo ${count}`} />
-              : <Camera aria-hidden="true" className="text-muted-foreground" />}
+      <div className="flex-1 [--camera-height:60svh] sm:min-h-80 sm:[container-type:size] sm:[--camera-height:100cqh]">
+        <div className="flex flex-col items-center gap-4 sm:h-full sm:flex-row sm:justify-center sm:gap-6">
+          <div className="ink-camera relative grid min-w-0 overflow-hidden rounded-xl bg-foreground text-primary-foreground"
+            style={{ aspectRatio, width: `min(100%, calc(${aspectRatio} * var(--camera-height)))` }}>
+            <video ref={video} autoPlay muted playsInline className="absolute inset-0 size-full -scale-x-100 object-cover" />
+            {(mode === 'off' || mode === 'opening') && <Camera aria-hidden="true" className="absolute place-self-center opacity-60" />}
+            {shooting && <>
+              {count > 0 && <span key={count} aria-hidden="true" className="ink-shutter-flash" />}
+              <span aria-hidden="true" className="ink-countdown">{count === 8 && seconds !== 0 ? '✓' : seconds}</span>
+            </>}
           </div>
-        </figure>
+          <div className="grid w-full grid-cols-[minmax(0,1fr)_minmax(5rem,25%)] items-start gap-3 sm:flex sm:w-[clamp(9rem,19vw,17rem)] sm:shrink-0 sm:flex-col sm:gap-5">
+            <div className="flex w-full flex-col items-start gap-3">
+              {mode === 'ready' && <>
+                <Button type="button" size="lg" className="min-h-12 w-full sm:min-h-14" onClick={shoot}>Start eight shots</Button>
+                <p className="m-0 text-sm text-muted-foreground">Eight shots, {SHOT_INTERVAL / 1000} seconds apart. Press Start or wait for the timer to end.</p>
+              </>}
+              {shooting && <p role="status" className="m-0">Shot {count} of 8</p>}
+              {mode === 'opening' && camera.status !== 'error' && <p role="status" className="m-0 text-muted-foreground">Opening camera…</p>}
+              {(camera.status === 'error' || error) && <p role="alert" className="m-0 text-destructive">{camera.status === 'error' ? camera.message : error}</p>}
+              <Button type="button" variant="outline" onClick={onBack}>Back</Button>
+            </div>
+            <figure className="m-0 w-full max-w-44 sm:max-w-[min(11rem,24cqh)]">
+              <figcaption className="mb-2 text-sm text-muted-foreground">Latest photo</figcaption>
+              <div className="relative grid w-full place-items-center overflow-hidden rounded-lg border border-border bg-muted" style={{ aspectRatio }}>
+                {latestPhoto ? <img className="absolute inset-0 size-full object-cover" src={latestPhoto} alt={`Photo ${count}`} />
+                  : <Camera aria-hidden="true" className="text-muted-foreground" />}
+              </div>
+            </figure>
+          </div>
+        </div>
       </div>
-      {mode === 'ready' && <p className="m-0 text-sm text-muted-foreground">Eight shots, {SHOT_INTERVAL / 1000} seconds apart. Press Start or wait for the timer to end.</p>}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <Button type="button" variant="outline" onClick={onBack}>Back</Button>
-        {shooting && <p role="status" className="m-0">Shot {count} of 8</p>}
-        {mode === 'opening' && camera.status !== 'error' && <p role="status" className="m-0 text-muted-foreground">Opening camera…</p>}
-        {mode === 'ready' && <Button type="button" size="lg" onClick={shoot}>Start eight shots</Button>}
-      </div>
-      {(camera.status === 'error' || error) && <p role="alert" className="m-0 text-destructive">{camera.status === 'error' ? camera.message : error}</p>}
     </div>
   );
 }

@@ -10,6 +10,7 @@ import { inkLayout, inkLayouts, type InkFrame, type InkLayout } from '@/lib/ink-
 
 const tileClass = 'h-auto min-w-0 flex-col gap-2 rounded-lg border border-border bg-background p-2 text-xs whitespace-normal data-[state=on]:border-primary data-[state=on]:bg-accent data-[state=on]:ring-1 data-[state=on]:ring-primary';
 const groupClass = 'grid w-full grid-cols-3 items-stretch gap-2 sm:gap-3';
+const galleryClass = groupClass + ' md:grid-cols-4 xl:grid-cols-5';
 
 export function InkLayoutChoices({ layout, onLayout, disabled }: {
   layout: InkLayout;
@@ -55,7 +56,7 @@ export function InkDesign({ camera, layout, onLayout, frame, frames, onFrame, fi
         <InkLayoutChoices layout={layout} onLayout={onLayout} />
       </TabsContent>
       <TabsContent value="frame">
-        <ToggleGroup type="single" value={frame?.id ?? 'full-bleed'} spacing={2} aria-label="Frame" className={groupClass} onValueChange={(id) => { if (id) onFrame(id); }}>
+        <ToggleGroup type="single" value={frame?.id ?? 'full-bleed'} spacing={2} aria-label="Frame" className={galleryClass} onValueChange={(id) => { if (id) onFrame(id); }}>
           <ToggleGroupItem value="full-bleed" className={tileClass}>
             <PostcardGuide layout={layout} sample className="max-w-24 rounded-sm" />
             Full bleed
@@ -71,9 +72,9 @@ export function InkDesign({ camera, layout, onLayout, frame, frames, onFrame, fi
         </div>}
       </TabsContent>
       <TabsContent value="filter">
-        <ToggleGroup type="single" value={filter} spacing={2} aria-label="Filter" className={groupClass} onValueChange={(id) => { if (id) onFilter(id); }}>
+        <ToggleGroup type="single" value={filter} spacing={2} aria-label="Filter" className={galleryClass} onValueChange={(id) => { if (id) onFilter(id); }}>
           {filters.map((item) => <ToggleGroupItem key={item.id} value={item.id} className={tileClass}>
-            <img src={INK_SAMPLE_PHOTO} alt="" className="ink-sample aspect-square w-full rounded-sm object-cover" style={{ filter: item.value }} />
+            <img src={INK_SAMPLE_PHOTO} alt="" className="ink-sample aspect-square w-full max-w-44 rounded-sm object-cover" style={{ filter: item.value }} />
             {item.name}
           </ToggleGroupItem>)}
         </ToggleGroup>
@@ -83,7 +84,7 @@ export function InkDesign({ camera, layout, onLayout, frame, frames, onFrame, fi
         </div>}
       </TabsContent>
     </Tabs>
-    <figure className="m-0 mx-auto w-full max-w-52 text-center sm:max-w-60">
+    <figure className="m-0 mx-auto w-full max-w-60 text-center sm:max-w-[clamp(15rem,40dvh,26rem)]">
       <PostcardGuide layout={layout} frame={frame} filter={finish?.value} stream={stream} className="shadow-md" />
       <figcaption className="mt-3 text-sm text-muted-foreground">
         <span className="capitalize">{layout.label} · {frame?.name ?? 'Full bleed'} · {finish?.name}</span>
